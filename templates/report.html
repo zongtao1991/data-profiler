@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if report_type == 'profile' %}Data Quality Report{% else %}Data Comparison Report{% endif %}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #2c3e50;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            border-bottom: 4px solid #667eea;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+        
+        h2 {
+            color: #34495e;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            padding-left: 15px;
+            border-left: 5px solid #667eea;
+            font-size: 1.5em;
+        }
+        
+        h3 {
+            color: #555;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            color: #667eea;
+        }
+        
+        h4 {
+            color: #666;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .stat-card.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .stat-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .stat-card.error {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.95em;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            padding: 15px 20px;
+            text-align: left;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.85em;
+        }
+        
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            background: white;
+        }
+        
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tr:hover td {
+            background-color: #f8f9fa;
+        }
+        
+        .success {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .warning {
+            color: #f39c12;
+            font-weight: 600;
+        }
+        
+        .error {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .diff-positive {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .diff-negative {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .bar-chart {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .bar-item {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+        }
+        
+        .bar-label {
+            width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+            padding-right: 15px;
+        }
+        
+        .bar-container {
+            flex: 1;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 0 15px;
+            position: relative;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+        
+        .bar-fill.alt {
+            background: linear-gradient(90deg, #11998e, #38ef7d);
+        }
+        
+        .bar-value {
+            width: 120px;
+            text-align: right;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .outlier-box {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            box-shadow: 0 2px 10px rgba(255, 193, 7, 0.1);
+        }
+        
+        .validation-passed {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        
+        .validation-failed {
+            background: #f8d7da;
+            border-left: 5px solid #dc3545;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .metadata {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            margin-bottom: 30px;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        .alert {
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+        
+        .alert-warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+        
+        .column-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 1px solid #e9ecef;
+        }
+        
+        .column-section h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .bar-label {
+                width: 100px;
+            }
+            
+            .bar-value {
+                width: 80px;
+            }
+            
+            table {
+                font-size: 0.9em;
+            }
+            
+            th, td {
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% if report_type == 'profile' %}
+            <h1>Data Quality Report</h1>
+            <div class="metadata">
+                <strong>Generated at:</strong> {{ generated_at }}
+            </div>
+            
+            {% if profile.basic_stats %}
+            <div class="section">
+                <h2>Basic Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ profile.basic_stats.row_count }}</div>
+                        <div class="stat-label">Rows</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ profile.basic_stats.column_count }}</div>
+                        <div class="stat-label">Columns</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ profile.basic_stats.memory_usage_human }}</div>
+                        <div class="stat-label">Memory Usage</div>
+                    </div>
+                    <div class="stat-card {% if profile.basic_stats.duplicate_rows > 0 %}warning{% endif %}">
+                        <div class="stat-value">{{ profile.basic_stats.duplicate_rows }}</div>
+                        <div class="stat-label">Duplicates</div>
+                    </div>
+                </div>
+                <table>
+                    <tr><th>Metric</th><th>Value</th></tr>
+                    <tr><td>Total Cells</td><td>{{ profile.basic_stats.total_cells }}</td></tr>
+                    <tr><td>File Format</td><td>{{ profile.basic_stats.file_format }}</td></tr>
+                    <tr><td>Encoding</td><td>{{ profile.basic_stats.encoding }}</td></tr>
+                </table>
+            </div>
+            {% endif %}
+            
+            {% if profile.missing_values %}
+            <div class="section">
+                <h2>Missing Values</h2>
+                <div class="stats-grid">
+                    <div class="stat-card {% if profile.missing_values.total_percent > 10 %}error{% elif profile.missing_values.total_percent > 5 %}warning{% else %}success{% endif %}">
+                        <div class="stat-value">{{ profile.missing_values.total_percent }}%</div>
+                        <div class="stat-label">Missing Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ profile.missing_values.total_missing }}</div>
+                        <div class="stat-label">Missing Cells</div>
+                    </div>
+                </div>
+                
+                {% if profile.missing_values.by_column %}
+                <h3>By Column</h3>
+                <table>
+                    <tr><th>Column</th><th>Missing Count</th><th>Missing Percent</th></tr>
+                    {% for col, stats in profile.missing_values.by_column.items() %}
+                    {% if stats.count > 0 %}
+                    <tr>
+                        <td>{{ col|escape_html }}</td>
+                        <td>{{ stats.count }}</td>
+                        <td class="{% if stats.percent > 10 %}error{% elif stats.percent > 5 %}warning{% else %}success{% endif %}">{{ stats.percent }}%</td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </table>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% if profile.data_types %}
+            <div class="section">
+                <h2>Data Types</h2>
+                <table>
+                    <tr><th>Column</th><th>Inferred Type</th><th>Confidence</th><th>Original Dtype</th></tr>
+                    {% for col, info in profile.data_types.inferred_types.items() %}
+                    <tr>
+                        <td>{{ col|escape_html }}</td>
+                        <td><span class="badge badge-info">{{ info.inferred_type }}</span></td>
+                        <td>{{ (info.confidence * 100)|format_percent }}</td>
+                        <td>{{ info.original_dtype }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+            {% endif %}
+            
+            {% if profile.column_stats %}
+            <div class="section">
+                <h2>Column Statistics</h2>
+                {% for col, stats in profile.column_stats.items() %}
+                <div class="column-section">
+                    <h3>{{ col|escape_html }} <span class="badge badge-info">{{ stats.inferred_type }}</span></h3>
+                    <table>
+                        <tr><th>Metric</th><th>Value</th></tr>
+                        <tr><td>Non-null Count</td><td>{{ stats.non_null_count }}</td></tr>
+                        <tr><td>Null Count</td><td>{{ stats.null_count }} ({{ stats.null_percent|format_percent }})</td></tr>
+                        <tr><td>Unique Count</td><td>{{ stats.unique_count }} ({{ stats.unique_percent|format_percent }})</td></tr>
+                    </table>
+                    
+                    {% if stats.inferred_type == 'numeric' and stats.mean is not none %}
+                    <h4>Numeric Statistics</h4>
+                    <table>
+                        <tr><th>Statistic</th><th>Value</th></tr>
+                        <tr><td>Mean</td><td>{{ stats.mean|format_number }}</td></tr>
+                        <tr><td>Median</td><td>{{ stats.median|format_number }}</td></tr>
+                        <tr><td>Std Dev</td><td>{{ stats.std|format_number }}</td></tr>
+                        <tr><td>Min</td><td>{{ stats.min|format_number(0) }}</td></tr>
+                        <tr><td>Max</td><td>{{ stats.max|format_number(0) }}</td></tr>
+                        <tr><td>Variance</td><td>{{ stats.variance|format_number if stats.variance is not none else 'N/A' }}</td></tr>
+                        <tr><td>Skewness</td><td>{{ stats.skewness|format_number if stats.skewness is not none else 'N/A' }}</td></tr>
+                        <tr><td>Kurtosis</td><td>{{ stats.kurtosis|format_number if stats.kurtosis is not none else 'N/A' }}</td></tr>
+                    </table>
+                    
+                    {% if stats.percentiles %}
+                    <h4>Percentiles</h4>
+                    <table>
+                        <tr><th>Percentile</th><th>Value</th></tr>
+                        {% for p, val in stats.percentiles.items() %}
+                        <tr><td>{{ p.upper() }}</td><td>{{ val|format_number }}</td></tr>
+                        {% endfor %}
+                    </table>
+                    {% endif %}
+                    {% endif %}
+                    
+                    {% if stats.top_values %}
+                    <h4>Top Values Distribution</h4>
+                    <div class="bar-chart">
+                        {% for item in stats.top_values %}
+                        <div class="bar-item">
+                            <div class="bar-label">{{ item.value|escape_html }}</div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: {{ (item.percent / 100 * 100)|int }}%"></div>
+                            </div>
+                            <div class="bar-value">{{ item.count }} ({{ item.percent }}%)</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    {% if stats.inferred_type == 'date' and stats.min_date is not none %}
+                    <h4>Date Statistics</h4>
+                    <table>
+                        <tr><th>Metric</th><th>Value</th></tr>
+                        <tr><td>Min Date</td><td>{{ stats.min_date }}</td></tr>
+                        <tr><td>Max Date</td><td>{{ stats.max_date }}</td></tr>
+                        <tr><td>Date Range</td><td>{{ stats.date_range_days }} days</td></tr>
+                        <tr><td>Average Interval</td><td>{{ stats.average_interval_days }} days</td></tr>
+                    </table>
+                    {% endif %}
+                    
+                    {% if stats.inferred_type == 'boolean' %}
+                    <h4>Boolean Distribution</h4>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <div class="bar-label">True</div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: {{ (stats.true_percent if stats.true_percent is not none else 0)|int }}%"></div>
+                            </div>
+                            <div class="bar-value">{{ stats.true_count }} ({{ stats.true_percent }}%)</div>
+                        </div>
+                        <div class="bar-item">
+                            <div class="bar-label">False</div>
+                            <div class="bar-container">
+                                <div class="bar-fill alt" style="width: {{ (stats.false_percent if stats.false_percent is not none else 0)|int }}%"></div>
+                            </div>
+                            <div class="bar-value">{{ stats.false_count }} ({{ stats.false_percent }}%)</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="section">
+                <h2>Outliers</h2>
+                {% if profile.outliers %}
+                    {% for col, info in profile.outliers.items() %}
+                    <div class="outlier-box">
+                        <h4>{{ col|escape_html }}</h4>
+                        <p><strong>Method:</strong> {{ info.method }}</p>
+                        <p><strong>Q1:</strong> {{ info.q1|format_number }}, <strong>Q3:</strong> {{ info.q3|format_number }}, <strong>IQR:</strong> {{ info.iqr|format_number }}</p>
+                        <p><strong>Valid Range:</strong> [{{ info.lower_bound|format_number }}, {{ info.upper_bound|format_number }}]</p>
+                        <p><strong>Outlier Count:</strong> <span class="error">{{ info.outlier_count }} ({{ info.outlier_percent|format_percent }})</span></p>
+                        <p><strong>Sample Outliers:</strong> {{ info.sample_outliers }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <p class="success"><strong>✅ No outliers detected.</strong></p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            {% if validation_results %}
+            <div class="section">
+                <h2>Validation Results</h2>
+                <div class="stats-grid">
+                    <div class="stat-card {% if validation_results.success %}success{% else %}error{% endif %}">
+                        <div class="stat-value">{{ validation_results.pass_rate_percent }}%</div>
+                        <div class="stat-label">Pass Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ validation_results.passed_rules }} / {{ validation_results.total_rules }}</div>
+                        <div class="stat-label">Rules Passed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ validation_results.passed_tests }}</div>
+                        <div class="stat-label">Tests Passed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ validation_results.failed_tests }}</div>
+                        <div class="stat-label">Tests Failed</div>
+                    </div>
+                </div>
+                
+                {% for result in validation_results.rule_results %}
+                <div class="{% if result.success %}validation-passed{% else %}validation-failed{% endif %}">
+                    <h4>
+                        {{ result.rule_type|escape_html }} - {{ result.column|escape_html }} 
+                        {% if result.success %}<span class="badge badge-success">PASSED</span>{% else %}<span class="badge badge-error">FAILED</span>{% endif %}
+                    </h4>
+                    <p>Passed: {{ result.passed_count }}, Failed: {{ result.failed_count }}</p>
+                    
+                    {% if result.duplicate_values %}
+                    <p><strong>Duplicate Values:</strong></p>
+                    <ul>
+                        {% for dv in result.duplicate_values %}
+                        <li>{{ dv.value|escape_html }} ({{ dv.count }} occurrences)</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    
+                    {% if not result.success and result.failed_sample %}
+                    <h5>Failed Samples</h5>
+                    <table>
+                        <tr><th>Row</th><th>Value</th></tr>
+                        {% for sample in result.failed_sample %}
+                        <tr>
+                            <td>{{ sample.row }}</td>
+                            <td>{{ sample.value|escape_html if sample.value is not none else '<em>NULL</em>' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        
+        {% else %}
+            <h1>Data Comparison Report</h1>
+            <div class="metadata">
+                <strong>Generated at:</strong> {{ generated_at }}
+            </div>
+            
+            {% if comparison.has_differences %}
+            <div class="alert alert-warning">
+                <strong>⚠️ Differences detected between files</strong>
+            </div>
+            {% else %}
+            <div class="alert alert-success">
+                <strong>✅ No significant differences detected</strong>
+            </div>
+            {% endif %}
+            
+            <div class="section">
+                <h2>File Information</h2>
+                <table>
+                    <tr><th>Metric</th><th>File 1</th><th>File 2</th></tr>
+                    <tr><td>Row Count</td><td>{{ comparison.file1_info.row_count }}</td><td>{{ comparison.file2_info.row_count }}</td></tr>
+                    <tr><td>Column Count</td><td>{{ comparison.file1_info.column_count }}</td><td>{{ comparison.file2_info.column_count }}</td></tr>
+                    <tr><td>File Format</td><td>{{ comparison.file1_info.file_format }}</td><td>{{ comparison.file2_info.file_format }}</td></tr>
+                    <tr><td>Encoding</td><td>{{ comparison.file1_info.encoding }}</td><td>{{ comparison.file2_info.encoding }}</td></tr>
+                </table>
+            </div>
+            
+            {% if comparison.structural_differences %}
+            <div class="section">
+                <h2>Structural Differences</h2>
+                {% if comparison.structural_differences.has_differences %}
+                    {% if comparison.structural_differences.columns_only_in_file1 %}
+                    <div class="outlier-box">
+                        <p><strong>Columns only in File 1:</strong> {{ comparison.structural_differences.columns_only_in_file1|join(', ')|escape_html }}</p>
+                    </div>
+                    {% endif %}
+                    {% if comparison.structural_differences.columns_only_in_file2 %}
+                    <div class="outlier-box">
+                        <p><strong>Columns only in File 2:</strong> {{ comparison.structural_differences.columns_only_in_file2|join(', ')|escape_html }}</p>
+                    </div>
+                    {% endif %}
+                    {% if comparison.structural_differences.type_differences %}
+                    <h3>Type Differences</h3>
+                    <table>
+                        <tr><th>Column</th><th>File 1 Type</th><th>File 2 Type</th></tr>
+                        {% for diff in comparison.structural_differences.type_differences %}
+                        <tr>
+                            <td>{{ diff.column|escape_html }}</td>
+                            <td><span class="badge badge-info">{{ diff.type_file1 }}</span></td>
+                            <td><span class="badge badge-warning">{{ diff.type_file2 }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                    {% endif %}
+                {% else %}
+                    <p class="success"><strong>No structural differences detected.</strong></p>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% if comparison.metric_differences %}
+            <div class="section">
+                <h2>Metric Differences</h2>
+                
+                <h3>Row Count</h3>
+                <table>
+                    <tr><th>File 1</th><th>File 2</th><th>Difference</th><th>Change</th></tr>
+                    <tr>
+                        <td>{{ comparison.metric_differences.row_count.file1 }}</td>
+                        <td>{{ comparison.metric_differences.row_count.file2 }}</td>
+                        <td class="{% if comparison.metric_differences.row_count.difference > 0 %}diff-positive{% elif comparison.metric_differences.row_count.difference < 0 %}diff-negative{% endif %}">
+                            {{ '+' if comparison.metric_differences.row_count.difference > 0 else '' }}{{ comparison.metric_differences.row_count.difference }}
+                        </td>
+                        <td class="{% if comparison.metric_differences.row_count.change_percent > 0 %}diff-positive{% elif comparison.metric_differences.row_count.change_percent < 0 %}diff-negative{% endif %}">
+                            {{ '+' if comparison.metric_differences.row_count.change_percent > 0 else '' }}{{ comparison.metric_differences.row_count.change_percent }}%
+                        </td>
+                    </tr>
+                </table>
+                
+                <h3>Missing Values</h3>
+                <table>
+                    <tr><th>Metric</th><th>File 1</th><th>File 2</th><th>Difference</th></tr>
+                    <tr>
+                        <td>Count</td>
+                        <td>{{ comparison.metric_differences.missing_values.count_file1 }}</td>
+                        <td>{{ comparison.metric_differences.missing_values.count_file2 }}</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>Rate</td>
+                        <td>{{ comparison.metric_differences.missing_values.rate_file1 }}%</td>
+                        <td>{{ comparison.metric_differences.missing_values.rate_file2 }}%</td>
+                        <td class="{% if comparison.metric_differences.missing_values.rate_difference > 0 %}diff-negative{% elif comparison.metric_differences.missing_values.rate_difference < 0 %}diff-positive{% endif %}">
+                            {{ '+' if comparison.metric_differences.missing_values.rate_difference > 0 else '' }}{{ comparison.metric_differences.missing_values.rate_difference }}%
+                        </td>
+                    </tr>
+                </table>
+                
+                <h3>Duplicates</h3>
+                <table>
+                    <tr><th>Metric</th><th>File 1</th><th>File 2</th></tr>
+                    <tr>
+                        <td>Count</td>
+                        <td>{{ comparison.metric_differences.duplicates.count_file1 }}</td>
+                        <td>{{ comparison.metric_differences.duplicates.count_file2 }}</td>
+                    </tr>
+                    <tr>
+                        <td>Rate</td>
+                        <td>{{ comparison.metric_differences.duplicates.rate_file1 }}%</td>
+                        <td>{{ comparison.metric_differences.duplicates.rate_file2 }}%</td>
+                    </tr>
+                </table>
+            </div>
+            {% endif %}
+            
+            {% if comparison.column_comparison %}
+            <div class="section">
+                <h2>Column Comparison</h2>
+                {% for col, stats in comparison.column_comparison.items() %}
+                <div class="column-section">
+                    <h3>{{ col|escape_html }}</h3>
+                    <table>
+                        <tr><th>Metric</th><th>File 1</th><th>File 2</th></tr>
+                        <tr>
+                            <td>Null Count</td>
+                            <td>{{ stats.null_count.file1 }}</td>
+                            <td>{{ stats.null_count.file2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Null %</td>
+                            <td>{{ stats.null_percent.file1 }}%</td>
+                            <td>{{ stats.null_percent.file2 }}%</td>
+                        </tr>
+                        <tr>
+                            <td>Unique Count</td>
+                            <td>{{ stats.unique_count.file1 }}</td>
+                            <td>{{ stats.unique_count.file2 }}</td>
+                        </tr>
+                    </table>
+                    
+                    {% if stats.numeric_stats %}
+                    <h4>Numeric Statistics</h4>
+                    <table>
+                        <tr><th>Statistic</th><th>File 1</th><th>File 2</th></tr>
+                        <tr><td>Mean</td><td>{{ stats.numeric_stats.mean.file1|format_number }}</td><td>{{ stats.numeric_stats.mean.file2|format_number }}</td></tr>
+                        <tr><td>Median</td><td>{{ stats.numeric_stats.median.file1|format_number }}</td><td>{{ stats.numeric_stats.median.file2|format_number }}</td></tr>
+                        <tr><td>Std Dev</td><td>{{ stats.numeric_stats.std.file1|format_number }}</td><td>{{ stats.numeric_stats.std.file2|format_number }}</td></tr>
+                        <tr><td>Min</td><td>{{ stats.numeric_stats.min.file1 }}</td><td>{{ stats.numeric_stats.min.file2 }}</td></tr>
+                        <tr><td>Max</td><td>{{ stats.numeric_stats.max.file1 }}</td><td>{{ stats.numeric_stats.max.file2 }}</td></tr>
+                    </table>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</body>
+</html>

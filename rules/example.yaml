@@ -1,0 +1,55 @@
+# Data Profiler - 示例验证规则配置文件
+# 此文件展示了所有支持的验证规则类型
+
+rules:
+  # not_null: 列不允许为空
+  - column: id
+    type: not_null
+    description: "用户ID不能为空"
+
+  # unique: 列值必须唯一
+  - column: id
+    type: unique
+    description: "用户ID必须唯一"
+
+  # range: 数值必须在指定范围内
+  - column: age
+    type: range
+    min: 0
+    max: 150
+    description: "年龄必须在0-150之间"
+
+  # regex: 列值必须匹配正则表达式
+  - column: email
+    type: regex
+    pattern: "^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$"
+    description: "邮箱格式必须正确"
+
+  # enum: 列值必须在指定枚举列表中
+  - column: status
+    type: enum
+    values: ["active", "inactive", "pending"]
+    description: "状态必须是active、inactive或pending之一"
+
+  # date_format: 日期列格式校验
+  - column: created_at
+    type: date_format
+    format: "%Y-%m-%d"
+    description: "创建日期必须是YYYY-MM-DD格式"
+
+  # 更多示例规则
+  - column: phone
+    type: regex
+    pattern: "^1[3-9]\\d{9}$"
+    description: "手机号格式必须正确（中国手机号）"
+
+  - column: score
+    type: range
+    min: 0
+    max: 100
+    description: "分数必须在0-100之间"
+
+  - column: gender
+    type: enum
+    values: ["M", "F", "male", "female", "男", "女"]
+    description: "性别必须是指定的值之一"
